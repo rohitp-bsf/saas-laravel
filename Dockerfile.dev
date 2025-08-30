@@ -1,0 +1,46 @@
+FROM php:8.3-fpm-alpine
+
+# Install system dependencies
+RUN apk add --no-cache \
+    git \
+    curl \
+    libpng-dev \
+    libxml2-dev \
+    zip \
+    unzip \
+    postgresql-dev \
+    redis \
+    supervisor \
+    nginx \
+    nodejs \
+    npm
+
+# Install PHP extensions
+RUN docker-php-ext-install pdo pdo_pgsql pgsql gd
+
+# Install Redis PHP extension
+RUN apk add --no-cache autoconf g++ make \
+    && pecl install redis xdebug \
+    && docker-php-ext-enable redis xdebug \
+    && apk del autoconf g++ make
+
+# Install Composer
+COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
+
+# Create application directory
+WORKDIR /var/www/html
+
+# Copy configuration files
+COPY docker/nginx/nginx.conf /etc/nginx/nginx.conf
+COPY docker/nginx/default.dev.conf /etc/nginx/conf.d/default.conf
+COPY docker/php/php.dev.ini /usr/local/etc/php/conf.d/app.ini
+COPY docker/supervisor/supervisord.dev.conf /etc/supervisor/conf.d/supervisord.conf
+
+# Set permissions
+RUN chown -R www-data:www-data /var/www/html
+
+# Expose port
+EXPOSE 80
+
+# Start supervisor
+CMD ["/usr/bin/supervisord", "-n", "-c", "/etc/supervisor/conf.d/supervisord.conf"]
