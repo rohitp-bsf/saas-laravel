@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\OAuthToken;
+use App\Services\GitProviderService;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
@@ -47,8 +48,9 @@ class OAuthController extends Controller
                 ]
             );
 
-            return redirect()->route('repositories.index')
-                ->with('success', ucfirst($provider) . ' account connected successfully!');
+            // Auto-fetch repositories after successful OAuth connection
+            return redirect()->route('repositories.auto-connect')
+                ->with('success', ucfirst($provider) . ' account connected successfully! Automatically fetching your repositories...');
         } catch (\Exception $e) {
             return redirect()->route('repositories.index')
                 ->with('error', 'Failed to connect ' . ucfirst($provider) . ' account: ' . $e->getMessage());
@@ -91,7 +93,8 @@ class OAuthController extends Controller
     private function getProviderScopes(string $provider): array
     {
         return match ($provider) {
-            'github' => ['repo', 'user:email'],
+            // Include read:org so we can list all org repos (private + public)
+            'github' => ['repo', 'read:org', 'user:email'],
             'gitlab' => ['api', 'read_user', 'read_repository'],
             'bitbucket' => ['repository', 'account'],
             default => [],

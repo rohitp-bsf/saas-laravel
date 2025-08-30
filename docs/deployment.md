@@ -10,11 +10,12 @@
 
 ## Prerequisites
 
-### System Requirements
-- Docker 20.10+
-- Docker Compose 1.29+
-- 4GB+ RAM recommended
-- 10GB+ disk space
+### System Requirements (non-Docker)
+- PHP 8.3 with extensions: OpenSSL, PDO, Mbstring, Tokenizer, XML, Ctype, JSON, BCMath, Fileinfo, Redis extension
+- Composer
+- Node.js 18+ and npm
+- PostgreSQL 16
+- Redis 7
 
 ### Git Providers Configuration
 Before deployment, you'll need to create OAuth applications with your Git providers:
@@ -24,6 +25,9 @@ Before deployment, you'll need to create OAuth applications with your Git provid
 2. Create a new OAuth App with:
    - Homepage URL: `https://your-domain.com`
    - Authorization callback URL: `https://your-domain.com/oauth/github/callback`
+3. Scopes: `repo`, `read:org`, `user:email`
+   - `read:org` is required to list private organization repositories and enumerate org memberships.
+   - Ensure your organization has approved your OAuth app under “Third-party application access policy”.
 
 #### GitLab
 1. Go to GitLab User Settings > Applications
@@ -91,62 +95,42 @@ APP_DOMAIN=your-domain.com
 ```
 
 ### 2. Deploy the Application
-Run the deployment script:
 
 ```bash
-./deploy.sh
-```
+# Install dependencies
+composer install --no-dev --optimize-autoloader
 
-Or manually deploy:
+# Generate app key
+php artisan key:generate --force
 
-```bash
-# Build and start services
-docker-compose up -d
+# Run migrations and seed
+php artisan migrate --force
+php artisan db:seed --force
 
-# Run migrations
-docker-compose exec app php artisan migrate --force
+# Optimize
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
 
-# Seed default rules
-docker-compose exec app php artisan db:seed --force
-
-# Optimize application
-docker-compose exec app php artisan config:cache
-docker-compose exec app php artisan route:cache
-docker-compose exec app php artisan view:cache
+# Build frontend assets
+npm ci
+npm run build
 ```
 
 ### 3. SSL Configuration
-For automatic SSL with Let's Encrypt, ensure your domain points to the server and run:
-
-```bash
-docker-compose --profile production up -d
-```
+Use your web server's Let's Encrypt integration (e.g., Certbot) and set `APP_URL` to `https://...`.
 
 ## Development Setup
 
-### Quick Start
 ```bash
-./dev-setup.sh
+cp .env.example .env
+composer install
+npm install
+php artisan key:generate
+php artisan migrate
+npm run dev
+php artisan serve
 ```
-
-### Manual Setup
-1. Start development services:
-   ```bash
-   docker-compose -f docker-compose.dev.yml up -d
-   ```
-
-2. Install dependencies:
-   ```bash
-   docker-compose -f docker-compose.dev.yml exec app composer install
-   docker-compose -f docker-compose.dev.yml exec node npm install
-   ```
-
-3. Run migrations:
-   ```bash
-   docker-compose -f docker-compose.dev.yml exec app php artisan migrate
-   ```
-
-4. Access the application at `http://localhost:8080`
 
 ## Environment Configuration
 
@@ -164,62 +148,26 @@ docker-compose --profile production up -d
 
 ## SSL Configuration
 
-### Automatic SSL with Let's Encrypt
-1. Set `LETSENCRYPT_EMAIL` and `APP_DOMAIN` in your `.env`
-2. Run with production profile:
-   ```bash
-   docker-compose --profile production up -d
-   ```
-
-### Manual SSL
-1. Place your SSL certificate and key in `docker/nginx/ssl/`
-2. Update `docker/nginx/default.conf` to use SSL
-3. Set `APP_URL` to `https://your-domain.com`
+Configure SSL in your web server (Nginx/Apache) and set `APP_URL` accordingly.
 
 ## Monitoring and Maintenance
 
 ### View Logs
-```bash
-# Application logs
-docker-compose logs -f app
-
-# Database logs
-docker-compose logs -f postgres
-
-# Redis logs
-docker-compose logs -f redis
-
-# Queue worker logs
-docker-compose exec app tail -f storage/logs/worker.log
-```
+Check your web server logs and Laravel logs at `storage/logs/`.
 
 ### Maintenance Commands
 ```bash
-# Run database migrations
-docker-compose exec app php artisan migrate
-
-# Clear cache
-docker-compose exec app php artisan cache:clear
-docker-compose exec app php artisan config:clear
-
-# Restart queue workers
-docker-compose restart app
-
-# Backup database
-docker-compose exec postgres pg_dump -U postgres sas_code_review > backup.sql
+php artisan migrate
+php artisan cache:clear
+php artisan config:clear
 ```
 
 ### Scaling
-To scale queue workers:
-```bash
-docker-compose up -d --scale app=3
-```
+Scale via your process manager (e.g., Supervisor) and load balancer.
 
 ### Updates
-To update the application:
 ```bash
 git pull origin main
-docker-compose build --no-cache
-docker-compose up -d
-docker-compose exec app php artisan migrate --force
+composer install --no-dev --optimize-autoloader
+php artisan migrate --force
 ```

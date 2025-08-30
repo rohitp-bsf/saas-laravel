@@ -44,6 +44,7 @@ Route::middleware('auth')->group(function () {
     
     // Repository management routes
     Route::resource('repositories', RepositoryController::class);
+    Route::post('repositories/auto-connect', [RepositoryController::class, 'autoConnect'])->name('repositories.auto-connect');
     Route::patch('repositories/{repository}/toggle', [RepositoryController::class, 'toggle'])->name('repositories.toggle');
     
     // Configuration routes
@@ -61,7 +62,6 @@ Route::middleware('auth')->group(function () {
         Route::get('reviews', [ReviewController::class, 'index'])->name('repositories.reviews.index');
         Route::get('reviews/{review}', [ReviewController::class, 'show'])->name('repositories.reviews.show');
         Route::get('reviews/{review}/download/{format?}', [ReviewController::class, 'downloadReport'])->name('repositories.reviews.download');
-        Route::get('reviews/{review}/data', [ReviewController::class, 'getReviewData'])->name('repositories.reviews.data');
         Route::post('reviews/{review}/retry', [ReviewController::class, 'retry'])->name('repositories.reviews.retry');
         Route::get('reviews/statistics', [ReviewController::class, 'statistics'])->name('repositories.reviews.statistics');
         Route::get('reviews/trending', [ReviewController::class, 'trendingIssues'])->name('repositories.reviews.trending');

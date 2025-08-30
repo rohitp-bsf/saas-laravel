@@ -9,6 +9,7 @@ An automated code review platform for SAS programming language that integrates w
 - **Real-time Webhooks**: Automatic triggering on PR events
 - **OAuth Authentication**: Secure repository access
 - **Webhook Management**: Automatic setup and cleanup
+- **Auto-Connect Repositories**: One-click connection of all repositories from connected providers
 
 ### Code Analysis
 - **SAS Language Support**: Specialized parser for SAS syntax
@@ -43,7 +44,6 @@ An automated code review platform for SAS programming language that integrates w
 - **Tailwind CSS**: Utility-first CSS framework
 
 ### DevOps
-- **Docker**: Containerization for consistent deployment
 - **Nginx**: Web server and reverse proxy
 - **Supervisor**: Process control system
 - **Let's Encrypt**: Automatic SSL certificates
@@ -61,7 +61,6 @@ sas-code-review/
 ├── resources/             # Frontend assets and views
 │   └── js/                # React components and pages
 ├── database/              # Migrations and seeders
-├── docker/                # Docker configuration files
 ├── docs/                  # Documentation
 ├── tests/                 # Automated tests
 └── routes/                # API and web routes
@@ -75,19 +74,31 @@ sas-code-review/
 git clone https://github.com/your-username/sas-code-review.git
 cd sas-code-review
 
-# Run development setup
-./dev-setup.sh
+# Install dependencies
+composer install
+npm install
+
+# Environment
+cp .env.example .env
+php artisan key:generate
+
+# Run migrations
+php artisan migrate
+
+# Build assets for dev
+npm run dev
+
+# Serve the app
+php artisan serve
 ```
 
 ### Production Deployment
-```bash
-# Set up environment variables
-cp .env.production .env
-# Edit .env with your configuration
-
-# Deploy the application
-./deploy.sh
-```
+- Provision PHP 8.3, PostgreSQL 16, and Redis 7.
+- Configure your web server (e.g., Nginx/Apache) to serve `public/index.php`.
+- Set environment variables from `.env.production` and run:
+  - `composer install --no-dev --optimize-autoloader`
+  - `php artisan migrate --force`
+  - `php artisan config:cache && php artisan route:cache && php artisan view:cache`
 
 ## 📖 Documentation
 
@@ -105,6 +116,8 @@ Create OAuth applications with your Git providers:
 - GitHub: Settings > Developer settings > OAuth Apps
 - GitLab: User Settings > Applications
 - Bitbucket: Settings > OAuth consumers
+
+After connecting your Git provider accounts, you can use the "Auto-Connect Repositories" feature to instantly connect all repositories from your connected providers without manual selection.
 
 ## 🧪 Testing
 
@@ -139,6 +152,5 @@ For support, please open an issue on the GitHub repository or contact the mainta
 ## 🙏 Acknowledgments
 
 - Laravel community for the excellent framework
-- React team for the powerful UI library
-- Docker community for containerization tools
-- All contributors to the open-source packages used
+ - React team for the powerful UI library
+ - All contributors to the open-source packages used

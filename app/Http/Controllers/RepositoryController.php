@@ -224,6 +224,66 @@ class RepositoryController extends Controller
     }
     
     /**
+     * Automatically connect repositories from all connected providers.
+     */
+    public function autoConnect(): RedirectResponse
+    {
+        $user = Auth::user();
+        $connectedProviders = $user->oauthTokens->pluck('provider')->toArray();
+        
+        $connectedCount = 0;
+        $alreadyConnectedCount = 0;
+        
+        // Fetch repositories from connected providers
+        foreach ($connectedProviders as $provider) {
+            try {
+                $gitService = new GitProviderService($user, $provider);
+                $repos = $gitService->getRepositories();
+                
+                foreach ($repos as $repo) {
+                    // Check if repository is already connected
+                    $existingRepo = $user->repositories()
+                        ->where('repository_url', $repo['url'])
+                        ->first();
+                    
+                    if ($existingRepo) {
+                        $alreadyConnectedCount++;
+                        continue;
+                    }
+                    
+                    // Connect the repository
+                    $repository = $user->repositories()->create([
+                        'provider' => $provider,
+                        'repository_url' => $repo['url'],
+                        'full_name' => $repo['full_name'],
+                        'default_branch' => $repo['default_branch'],
+                        'webhook_secret' => Str::random(32),
+                        'is_active' => true,
+                    ]);
+                    
+                    // Create default configuration
+                    $this->createDefaultConfiguration($repository);
+                    
+                    $connectedCount++;
+                }
+            } catch (\Exception $e) {
+                // Log error and continue with other providers
+                logger()->error("Failed to auto-connect repositories from {$provider}: " . $e->getMessage(), [
+                    'exception' => $e
+                ]);
+            }
+        }
+        
+        $message = "Auto-connection complete. Connected {$connectedCount} new repositories.";
+        if ($alreadyConnectedCount > 0) {
+            $message .= " {$alreadyConnectedCount} repositories were already connected.";
+        }
+        
+        return redirect()->route('repositories.index')
+            ->with('success', $message);
+    }
+    
+    /**
      * Create default configuration for a new repository.
      */
     private function createDefaultConfiguration(Repository $repository): void

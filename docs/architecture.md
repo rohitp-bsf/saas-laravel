@@ -35,19 +35,9 @@
 - **PR Integration**: Automated comments and status updates
 - **Analytics**: Repository and team metrics
 
-## Docker Architecture
+## Deployment
 
-### Services
-1. **app**: Main application (PHP-FPM + Nginx)
-2. **postgres**: PostgreSQL database
-3. **redis**: Redis cache and queue
-4. **nginx-proxy**: Optional reverse proxy with SSL
-5. **letsencrypt**: Optional SSL certificate management
-
-### Data Persistence
-- **PostgreSQL Data**: Persistent volume for database
-- **Redis Data**: Persistent volume for cache/queue
-- **Application Storage**: Persistent volume for logs and uploads
+Deploy on your preferred stack (e.g., PHP-FPM + Nginx, PostgreSQL, Redis). This project no longer includes container definitions; see the Deployment Guide for non-Docker setup.
 
 ## Data Flow
 
